@@ -3,141 +3,86 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>오늘 뭐 먹지? 메뉴 정하기</title>
+  <title>오늘 뭐 먹지?</title>
   <style>
-    body { font-family: 'Malgun Gothic', sans-serif; max-width: 600px; margin: 30px auto; padding: 0 16px; background: #fffaf0; }
-    h1 { text-align: center; }
-    .box { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,.1); }
-    input, select, button { font-size: 16px; padding: 8px; margin: 4px 0; }
-    button { cursor: pointer; border: none; border-radius: 8px; background: #ff9800; color: #fff; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Malgun Gothic', sans-serif;
+      background: linear-gradient(135deg, #fff3e0, #ffe0b2);
+    }
+    .card {
+      width: 92%; max-width: 640px; text-align: center;
+      background: #fff; border-radius: 28px; padding: 40px 24px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.15);
+    }
+    h1 { font-size: 40px; margin: 0 0 24px; color: #e65100; }
+    select {
+      width: 100%; font-size: 24px; padding: 14px;
+      border: 2px solid #ffb74d; border-radius: 14px; background: #fffaf0;
+    }
+    button {
+      width: 100%; margin-top: 20px; padding: 20px;
+      font-size: 28px; font-weight: bold; color: #fff;
+      background: #ff9800; border: none; border-radius: 16px; cursor: pointer;
+      transition: transform .1s;
+    }
     button:hover { background: #e68900; }
-    #result { font-size: 36px; font-weight: bold; text-align: center; color: #d84315; min-height: 50px; }
-    .tag { display: inline-block; background: #ffe0b2; border-radius: 12px; padding: 2px 10px; margin: 3px; }
-    .tag span { cursor: pointer; color: #c00; margin-left: 4px; }
+    button:active { transform: scale(.97); }
+    #result {
+      margin-top: 32px; min-height: 120px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 56px; font-weight: bold; color: #d84315; word-break: keep-all;
+    }
+    @media (max-width: 480px) {
+      h1 { font-size: 30px; }
+      #result { font-size: 40px; }
+    }
   </style>
 </head>
 <body>
-  <h1>🍽️ 오늘 뭐 먹지?</h1>
-
-  <!-- 1. 뽑기 영역 -->
-  <div class="box">
-    <h3>메뉴 뽑기</h3>
+  <div class="card">
+    <h1>🍽️ 오늘 뭐 먹지?</h1>
     <select id="pickTopic"></select>
     <button onclick="pickMenu()">먹고 싶은 음식 뽑기!</button>
     <div id="result">?</div>
   </div>
 
-  <!-- 2. 주제 추가 영역 -->
-  <div class="box">
-    <h3>주제 추가</h3>
-    <input id="newTopic" placeholder="예: 한식, 중식, 분식">
-    <button onclick="addTopic()">주제 추가</button>
-  </div>
-
-  <!-- 3. 메뉴 추가 영역 -->
-  <div class="box">
-    <h3>메뉴 추가</h3>
-    <select id="addTopicSelect"></select>
-    <input id="newMenu" placeholder="예: 김치찌개">
-    <button onclick="addMenu()">메뉴 추가</button>
-  </div>
-
-  <!-- 4. 현재 목록 -->
-  <div class="box">
-    <h3>등록된 메뉴</h3>
-    <div id="list"></div>
-  </div>
-
 <script>
-  // 저장된 데이터 불러오기 (없으면 기본 예시 사용)
-  let data = JSON.parse(localStorage.getItem('menuData')) || {
-    "한식": ["김치찌개", "비빔밥", "불고기"],
-    "중식": ["짜장면", "짬뽕", "탕수육"],
-    "분식": ["떡볶이", "김밥", "순대"]
+  // 메뉴 데이터: 여기에 원하는 주제와 메뉴를 적으세요
+  const data = {
+    "한식": ["김치찌개", "비빔밥", "불고기", "된장찌개", "제육볶음", "감자탕", "순두부", "고등어조림", "갈치조림", "닭갈비", "바지락칼국수", "알탕", "명태조림", "삼겹살", "소갈비"],
+    "중식": ["짜장면", "짬뽕", "탕수육", "양장피"],
+    "분식": ["떡볶이", "김밥", "순대", "라볶이", "쫄면"],
+    "일식": ["초밥", "돈가스", "우동", "볶음우동"],
+    "양식": ["파스타", "피자", "햄버거", "타코", "샌드위치"]
   };
 
-  // 데이터를 브라우저에 저장
-  function save() {
-    localStorage.setItem('menuData', JSON.stringify(data));
-  }
+  // 선택 상자 만들기 (맨 위에 '전체')
+  const pick = document.getElementById('pickTopic');
+  pick.innerHTML = '<option value="__all__">전체</option>' +
+    Object.keys(data).map(t => `<option value="${t}">${t}</option>`).join('');
 
-  // 화면 전체 다시 그리기
-  function render() {
-    const pick = document.getElementById('pickTopic');
-    const add = document.getElementById('addTopicSelect');
-    const topics = Object.keys(data);
+  let timer = null; // 연속 클릭 방지용
 
-    // 뽑기용 선택 상자: 맨 위에 '전체' 추가
-    pick.innerHTML = '<option value="__all__">전체</option>' +
-      topics.map(t => `<option value="${t}">${t}</option>`).join('');
-    // 메뉴 추가용 선택 상자
-    add.innerHTML = topics.map(t => `<option value="${t}">${t}</option>`).join('');
-
-    // 등록된 메뉴 목록 표시
-    document.getElementById('list').innerHTML = topics.map(t =>
-      `<p><b>${t}</b> <button onclick="removeTopic('${t}')">주제 삭제</button><br>` +
-      data[t].map((m, i) => `<span class="tag">${m}<span onclick="removeMenu('${t}',${i})">✕</span></span>`).join('') +
-      `</p>`
-    ).join('');
-  }
-
-  // 주제 추가
-  function addTopic() {
-    const name = document.getElementById('newTopic').value.trim();
-    if (!name) return alert('주제 이름을 입력하세요.');
-    if (data[name]) return alert('이미 있는 주제입니다.');
-    data[name] = [];
-    document.getElementById('newTopic').value = '';
-    save(); render();
-  }
-
-  // 메뉴 추가
-  function addMenu() {
-    const topic = document.getElementById('addTopicSelect').value;
-    const menu = document.getElementById('newMenu').value.trim();
-    if (!topic) return alert('먼저 주제를 추가하세요.');
-    if (!menu) return alert('메뉴 이름을 입력하세요.');
-    data[topic].push(menu);
-    document.getElementById('newMenu').value = '';
-    save(); render();
-  }
-
-  // 메뉴 삭제
-  function removeMenu(topic, index) {
-    data[topic].splice(index, 1);
-    save(); render();
-  }
-
-  // 주제 삭제
-  function removeTopic(topic) {
-    if (confirm(`'${topic}' 주제를 삭제할까요?`)) {
-      delete data[topic];
-      save(); render();
-    }
-  }
-
-  // 랜덤으로 메뉴 뽑기
+  // 룰렛처럼 돌아가다가 멈추는 뽑기
   function pickMenu() {
-    const selected = document.getElementById('pickTopic').value;
-    let pool = [];
-    if (selected === '__all__') {
-      Object.values(data).forEach(arr => pool = pool.concat(arr)); // 전체 메뉴 합치기
-    } else {
-      pool = data[selected];
-    }
-    if (pool.length === 0) {
-      document.getElementById('result').textContent = '메뉴를 먼저 등록하세요!';
-      return;
-    }
-    const choice = pool[Math.floor(Math.random() * pool.length)];
-    document.getElementById('result').textContent = '🎉 ' + choice;
+    if (timer) return;
+    const selected = pick.value;
+    const pool = selected === '__all__' ? Object.values(data).flat() : data[selected];
+    const result = document.getElementById('result');
+    let count = 0;
+    timer = setInterval(() => {
+      result.textContent = pool[Math.floor(Math.random() * pool.length)];
+      count++;
+      if (count >= 15) {           // 15번 바뀐 뒤 멈춤
+        clearInterval(timer);
+        timer = null;
+        result.textContent = '🎉 ' + result.textContent;
+      }
+    }, 80);
   }
-
-  // Enter 키로도 추가되게 하기
-  document.getElementById('newTopic').addEventListener('keydown', e => { if (e.key === 'Enter') addTopic(); });
-  document.getElementById('newMenu').addEventListener('keydown', e => { if (e.key === 'Enter') addMenu(); });
-
-  render(); // 처음 화면 그리기
 </script>
 </body>
 </html>
