@@ -4,62 +4,101 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>오늘 뭐 먹지?</title>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; }
     body {
-      margin: 0; min-height: 100vh;
+      margin: 0; min-height: 100vh; overflow-x: hidden;
       display: flex; align-items: center; justify-content: center;
-      font-family: 'Malgun Gothic', sans-serif;
-      background: linear-gradient(135deg, #fff3e0, #ffe0b2);
+      font-family: 'Jua', 'Malgun Gothic', sans-serif;
+      background: linear-gradient(135deg, #ffe3ec, #fff4cc 50%, #d9f5ff);
+    }
+    /* 떠다니는 음식 이모지 */
+    .float {
+      position: fixed; bottom: -60px; font-size: 36px; opacity: .6;
+      animation: rise linear infinite; pointer-events: none; z-index: 0;
+    }
+    @keyframes rise {
+      0% { transform: translateY(0) rotate(0deg); }
+      100% { transform: translateY(-115vh) rotate(360deg); }
     }
     .card {
+      position: relative; z-index: 1;
       width: 92%; max-width: 640px; text-align: center;
-      background: #fff; border-radius: 28px; padding: 40px 24px;
-      box-shadow: 0 10px 30px rgba(0,0,0,.15);
+      background: #fff; border-radius: 36px; padding: 36px 24px;
+      border: 4px dashed #ffb3c8;
+      box-shadow: 0 12px 30px rgba(255,130,170,.35);
+      margin: 20px 0;
     }
-    h1 { font-size: 40px; margin: 0 0 24px; color: #e65100; }
+    h1 { font-size: 42px; margin: 0 0 20px; color: #ff6f91; font-weight: normal; }
+    h1 .bounce { display: inline-block; animation: wiggle 1.6s ease-in-out infinite; }
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(-12deg); }
+      50% { transform: rotate(12deg) scale(1.1); }
+    }
     select {
-      width: 100%; font-size: 24px; padding: 14px;
-      border: 2px solid #ffb74d; border-radius: 14px; background: #fffaf0;
+      width: 100%; font-size: 24px; padding: 12px; font-family: inherit;
+      border: 3px solid #ffd166; border-radius: 20px; background: #fffbea; color: #8a5a00;
     }
     .main-btn {
-      width: 100%; margin-top: 20px; padding: 20px;
-      font-size: 28px; font-weight: bold; color: #fff;
-      background: #ff9800; border: none; border-radius: 16px; cursor: pointer;
-      transition: transform .1s;
+      width: 100%; margin-top: 18px; padding: 18px;
+      font-size: 30px; font-family: inherit; color: #fff;
+      background: linear-gradient(135deg, #ff8fab, #ff6f91);
+      border: none; border-radius: 40px; cursor: pointer;
+      box-shadow: 0 6px 0 #e0527a; transition: transform .1s, box-shadow .1s;
     }
-    .main-btn:hover { background: #e68900; }
-    .main-btn:active { transform: scale(.97); }
-    #guide { margin-top: 28px; font-size: 20px; color: #888; min-height: 28px; }
+    .main-btn:hover { filter: brightness(1.06); }
+    .main-btn:active { transform: translateY(5px); box-shadow: 0 1px 0 #e0527a; }
+    .main-btn:disabled { background: #ccc; box-shadow: 0 6px 0 #aaa; cursor: not-allowed; }
+    #guide { margin-top: 24px; font-size: 22px; color: #b07aa1; min-height: 30px; }
     #choices {
-      margin-top: 12px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
+      margin-top: 10px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
     }
     .choice {
       flex: 1 1 150px; padding: 28px 10px;
-      font-size: 28px; font-weight: bold; color: #d84315;
-      background: #fff8e1; border: 3px solid #ffb74d; border-radius: 18px;
-      cursor: pointer; word-break: keep-all; transition: transform .15s, background .15s;
+      font-size: 28px; font-family: inherit; color: #5a4a6a;
+      border: 4px solid #fff; border-radius: 26px;
+      cursor: pointer; word-break: keep-all;
+      box-shadow: 0 6px 14px rgba(0,0,0,.12);
+      transition: transform .15s;
     }
-    .choice:hover { background: #ffe0b2; transform: translateY(-4px); }
-    .choice.selected { background: #ff9800; color: #fff; border-color: #e65100; }
+    .choice:nth-child(1) { background: #ffd6e0; }
+    .choice:nth-child(2) { background: #fff1b8; }
+    .choice:nth-child(3) { background: #cdeffd; }
+    .choice:hover { animation: shake .5s; }
+    @keyframes shake {
+      0%, 100% { transform: rotate(0); }
+      25% { transform: rotate(-5deg) scale(1.05); }
+      75% { transform: rotate(5deg) scale(1.05); }
+    }
+    .choice.spinning { background: #f3f3f3 !important; color: #bbb; border: 4px dashed #ddd; cursor: default; }
+    .choice.spinning:hover { animation: none; }
+    .choice.stopped { animation: pop .45s; }
+    .choice.selected { background: #ff8fab !important; color: #fff; border-color: #ff6f91; transform: scale(1.06); }
     .choice.dim { opacity: .35; }
-    #final {
-      margin-top: 28px; min-height: 80px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 48px; font-weight: bold; color: #d84315; word-break: keep-all;
+    @keyframes pop {
+      0% { transform: scale(.8); }
+      60% { transform: scale(1.2); }
+      100% { transform: scale(1); }
     }
+    #final {
+      margin-top: 24px; min-height: 80px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 46px; color: #ff6f91; word-break: keep-all;
+    }
+    #final.show { animation: pop .6s; }
     @media (max-width: 480px) {
-      h1 { font-size: 30px; }
+      h1 { font-size: 32px; }
       .choice { font-size: 24px; }
-      #final { font-size: 36px; }
+      #final { font-size: 34px; }
     }
   </style>
 </head>
 <body>
   <div class="card">
-    <h1>🍽️ 오늘 뭐 먹지?</h1>
+    <h1><span class="bounce">🍽️</span> 오늘 뭐 먹지? <span class="bounce">😋</span></h1>
     <select id="pickTopic"></select>
-    <button class="main-btn" id="drawBtn" onclick="drawMenus()">후보 3개 뽑기!</button>
+    <button class="main-btn" id="drawBtn" onclick="drawMenus()">🎀 후보 3개 뽑기!</button>
     <div id="guide"></div>
     <div id="choices"></div>
     <div id="final"></div>
@@ -73,6 +112,18 @@
     "안주": ["감자튀김", "오징어", "먹태", "케이크", "나쵸", "과일"]
   };
 
+  // 떠다니는 음식 이모지 만들기
+  const emojis = ['🍕','🍔','🍣','🍜','🍰','🍓','🍙','🍗','🍩','🥟','🍤','🌮'];
+  for (let i = 0; i < 14; i++) {
+    const s = document.createElement('span');
+    s.className = 'float';
+    s.textContent = emojis[i % emojis.length];
+    s.style.left = (Math.random() * 95) + 'vw';
+    s.style.animationDuration = (10 + Math.random() * 12) + 's';
+    s.style.animationDelay = (-Math.random() * 20) + 's';
+    document.body.appendChild(s);
+  }
+
   // 선택 상자 만들기 (맨 위에 '전체')
   const pick = document.getElementById('pickTopic');
   pick.innerHTML = '<option value="__all__">전체</option>' +
@@ -81,6 +132,7 @@
   const choicesBox = document.getElementById('choices');
   const guide = document.getElementById('guide');
   const finalBox = document.getElementById('final');
+  const drawBtn = document.getElementById('drawBtn');
 
   // 배열을 무작위로 섞기
   function shuffle(arr) {
@@ -92,36 +144,67 @@
     return a;
   }
 
-  // 후보 3개 뽑기 (중복 없음)
+  // 후보 3개 뽑기 (룰렛 효과)
   function drawMenus() {
     const selected = pick.value;
     const pool = selected === '__all__' ? Object.values(data).flat() : data[selected];
     const candidates = shuffle(pool).slice(0, 3);
 
     finalBox.textContent = '';
-    guide.textContent = '👇 먹고 싶은 메뉴를 골라 보세요!';
-    document.getElementById('drawBtn').textContent = '다시 뽑기!';
+    finalBox.classList.remove('show');
+    guide.textContent = '🎰 두근두근 뽑는 중...';
+    drawBtn.disabled = true;
+    pick.disabled = true;
     choicesBox.innerHTML = '';
 
-    candidates.forEach(name => {
+    const cards = candidates.map(() => {
       const btn = document.createElement('button');
-      btn.className = 'choice';
-      btn.textContent = name;
-      btn.onclick = () => selectMenu(btn, name);
+      btn.className = 'choice spinning';
+      btn.textContent = '?';
       choicesBox.appendChild(btn);
+      return btn;
+    });
+
+    const stopped = cards.map(() => false);
+
+    const timer = setInterval(() => {
+      cards.forEach((btn, i) => {
+        if (!stopped[i]) btn.textContent = pool[Math.floor(Math.random() * pool.length)];
+      });
+    }, 70);
+
+    cards.forEach((btn, i) => {
+      setTimeout(() => {
+        stopped[i] = true;
+        btn.textContent = candidates[i];
+        btn.classList.remove('spinning');
+        btn.classList.add('stopped');
+        btn.onclick = () => selectMenu(btn, candidates[i]);
+
+        if (i === cards.length - 1) {
+          clearInterval(timer);
+          guide.textContent = '👇 먹고 싶은 메뉴를 콕! 골라 보세요';
+          drawBtn.textContent = '🔄 다시 뽑기!';
+          drawBtn.disabled = false;
+          pick.disabled = false;
+        }
+      }, 1000 + i * 800);
     });
   }
 
   // 후보 중 하나 선택
   function selectMenu(btn, name) {
     document.querySelectorAll('.choice').forEach(b => {
-      b.classList.remove('selected');
+      b.classList.remove('selected', 'stopped');
       if (b !== btn) b.classList.add('dim');
     });
     btn.classList.remove('dim');
     btn.classList.add('selected');
     guide.textContent = '';
-    finalBox.textContent = '🎉 오늘은 ' + name + '!';
+    finalBox.textContent = '🎉 오늘은 ' + name + '! 🎉';
+    finalBox.classList.remove('show');
+    void finalBox.offsetWidth; // 애니메이션 다시 실행
+    finalBox.classList.add('show');
   }
 </script>
 </body>
