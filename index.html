@@ -22,22 +22,36 @@
       width: 100%; font-size: 24px; padding: 14px;
       border: 2px solid #ffb74d; border-radius: 14px; background: #fffaf0;
     }
-    button {
+    .main-btn {
       width: 100%; margin-top: 20px; padding: 20px;
       font-size: 28px; font-weight: bold; color: #fff;
       background: #ff9800; border: none; border-radius: 16px; cursor: pointer;
       transition: transform .1s;
     }
-    button:hover { background: #e68900; }
-    button:active { transform: scale(.97); }
-    #result {
-      margin-top: 32px; min-height: 120px;
+    .main-btn:hover { background: #e68900; }
+    .main-btn:active { transform: scale(.97); }
+    #guide { margin-top: 28px; font-size: 20px; color: #888; min-height: 28px; }
+    #choices {
+      margin-top: 12px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
+    }
+    .choice {
+      flex: 1 1 150px; padding: 28px 10px;
+      font-size: 28px; font-weight: bold; color: #d84315;
+      background: #fff8e1; border: 3px solid #ffb74d; border-radius: 18px;
+      cursor: pointer; word-break: keep-all; transition: transform .15s, background .15s;
+    }
+    .choice:hover { background: #ffe0b2; transform: translateY(-4px); }
+    .choice.selected { background: #ff9800; color: #fff; border-color: #e65100; }
+    .choice.dim { opacity: .35; }
+    #final {
+      margin-top: 28px; min-height: 80px;
       display: flex; align-items: center; justify-content: center;
-      font-size: 56px; font-weight: bold; color: #d84315; word-break: keep-all;
+      font-size: 48px; font-weight: bold; color: #d84315; word-break: keep-all;
     }
     @media (max-width: 480px) {
       h1 { font-size: 30px; }
-      #result { font-size: 40px; }
+      .choice { font-size: 24px; }
+      #final { font-size: 36px; }
     }
   </style>
 </head>
@@ -45,8 +59,10 @@
   <div class="card">
     <h1>🍽️ 오늘 뭐 먹지?</h1>
     <select id="pickTopic"></select>
-    <button onclick="pickMenu()">먹고 싶은 음식 뽑기!</button>
-    <div id="result">?</div>
+    <button class="main-btn" id="drawBtn" onclick="drawMenus()">후보 3개 뽑기!</button>
+    <div id="guide"></div>
+    <div id="choices"></div>
+    <div id="final"></div>
   </div>
 
 <script>
@@ -62,24 +78,50 @@
   pick.innerHTML = '<option value="__all__">전체</option>' +
     Object.keys(data).map(t => `<option value="${t}">${t}</option>`).join('');
 
-  let timer = null; // 연속 클릭 방지용
+  const choicesBox = document.getElementById('choices');
+  const guide = document.getElementById('guide');
+  const finalBox = document.getElementById('final');
 
-  // 룰렛처럼 돌아가다가 멈추는 뽑기
-  function pickMenu() {
-    if (timer) return;
+  // 배열을 무작위로 섞기
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // 후보 3개 뽑기 (중복 없음)
+  function drawMenus() {
     const selected = pick.value;
     const pool = selected === '__all__' ? Object.values(data).flat() : data[selected];
-    const result = document.getElementById('result');
-    let count = 0;
-    timer = setInterval(() => {
-      result.textContent = pool[Math.floor(Math.random() * pool.length)];
-      count++;
-      if (count >= 15) {           // 15번 바뀐 뒤 멈춤
-        clearInterval(timer);
-        timer = null;
-        result.textContent = '🎉 ' + result.textContent;
-      }
-    }, 80);
+    const candidates = shuffle(pool).slice(0, 3);
+
+    finalBox.textContent = '';
+    guide.textContent = '👇 먹고 싶은 메뉴를 골라 보세요!';
+    document.getElementById('drawBtn').textContent = '다시 뽑기!';
+    choicesBox.innerHTML = '';
+
+    candidates.forEach(name => {
+      const btn = document.createElement('button');
+      btn.className = 'choice';
+      btn.textContent = name;
+      btn.onclick = () => selectMenu(btn, name);
+      choicesBox.appendChild(btn);
+    });
+  }
+
+  // 후보 중 하나 선택
+  function selectMenu(btn, name) {
+    document.querySelectorAll('.choice').forEach(b => {
+      b.classList.remove('selected');
+      if (b !== btn) b.classList.add('dim');
+    });
+    btn.classList.remove('dim');
+    btn.classList.add('selected');
+    guide.textContent = '';
+    finalBox.textContent = '🎉 오늘은 ' + name + '!';
   }
 </script>
 </body>
